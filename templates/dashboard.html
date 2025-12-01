@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>WasteChain Dashboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+<style>
+    body {
+        background: #f4f7fa;
+        font-family: Arial;
+    }
+    .card {
+        border-radius: 12px;
+        box-shadow: 0px 4px 12px rgba(0,0,0,0.1);
+    }
+    .header {
+        font-size: 26px;
+        font-weight: bold;
+    }
+</style>
+</head>
+
+<body>
+
+<div class="container mt-4">
+
+    <h2 class="header text-center mb-4">♻️ WasteChain Blockchain Dashboard</h2>
+
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card p-3 text-center">
+                <h5>Total Blocks</h5>
+                <h2 id="blockCount">0</h2>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card p-3 text-center">
+                <h5>Pending Transactions</h5>
+                <h2 id="pendingCount">0</h2>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card p-3 text-center">
+                <h5>Total Balances</h5>
+                <h2 id="balanceCount">0</h2>
+            </div>
+        </div>
+    </div>
+
+    <div class="card p-4 mb-4">
+        <h4>Add Waste Transaction</h4>
+
+        <form id="txForm">
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label>From</label>
+                    <input type="text" id="from" class="form-control" required>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label>To</label>
+                    <input type="text" id="to" class="form-control" required>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label>Waste Type</label>
+                    <select id="waste_type" class="form-select">
+                        <option value="plastic">Plastic</option>
+                        <option value="metal">Metal</option>
+                        <option value="paper">Paper</option>
+                        <option value="organic">Organic</option>
+                        <option value="glass">Glass</option>
+                    </select>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label>Weight (kg)</label>
+                    <input type="number" id="weight_kg" class="form-control" required>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label>Location</label>
+                    <input type="text" id="location" class="form-control" placeholder="Sector 45, City" required>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label>Notes</label>
+                    <input type="text" id="notes" class="form-control" placeholder="Blue bin pickup">
+                </div>
+            </div>
+
+            <button class="btn btn-success w-100">Submit</button>
+        </form>
+    </div>
+
+    <div class="card p-4 mb-4 text-center">
+        <h4>Mine New Block</h4>
+        <button class="btn btn-primary w-50 mt-2" onclick="mineBlock()">⛏ Mine Block</button>
+    </div>
+
+    <div class="card p-4 mb-4">
+        <h4>Blockchain</h4>
+        <pre id="chainBox" style="background:#000; color:#0f0; padding:10px; border-radius:8px; height:300px; overflow:auto;"></pre>
+    </div>
+
+</div>
+
+
+<script>
+    const API = "http://127.0.0.1:5000";
+
+    async function loadData() {
+        
+        const chain = await fetch(`${API}/chain`).then(r => r.json());
+        document.getElementById("blockCount").innerText = chain.length;
+        document.getElementById("chainBox").innerText = JSON.stringify(chain.chain, null, 2);
+
+        const pending = await fetch(`${API}/pending`).then(r => r.json());
+        document.getElementById("pendingCount").innerText = pending.length;
+
+        const balances = await fetch(`${API}/balances`).then(r => r.json());
+        document.getElementById("balanceCount").innerText = Object.keys(balances).length;
+    }
+
+    loadData();
+
+    document.getElementById("txForm").onsubmit = async (e) => {
+        e.preventDefault();
+
+        const tx = {
+            from: document.getElementById("from").value,
+            to: document.getElementById("to").value,
+            waste_type: document.getElementById("waste_type").value,
+            weight_kg: parseFloat(document.getElementById("weight_kg").value),
+            location: document.getElementById("location").value,
+            notes: document.getElementById("notes").value,
+            timestamp: new Date().toISOString()
+        };
+
+        await fetch(`${API}/transaction`, {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify(tx)
+        });
+
+        alert("Transaction Added!");
+        loadData();
+    };
+
+    async function mineBlock() {
+        await fetch(`${API}/mine?miner=miner_1`);
+
+        alert("Block Mined!");
+        loadData();
+    }
+</script>
+
+</body>
+</html>
